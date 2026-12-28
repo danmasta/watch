@@ -103,6 +103,71 @@ describe('Watcher', () => {
         expect(res).to.equal(undefined);
     });
 
+    it('should expand plain directories passed as src', () => {
+        watcher = watch({ src: ['src', 'lib/**'], cwd: dir, debounce: DEBOUNCE });
+        expect(watcher.match('src/deep/b.js')).to.equal(true);
+        expect(watcher.match('lib/c.js')).to.equal(true);
+        expect(watcher.match('tests/d.js')).to.equal(false);
+    });
+
+    it('should match absolute file paths', () => {
+        watcher = watch(join(dir, 'src/a.js'), { cwd: dir, debounce: DEBOUNCE });
+        expect(watcher.match('src/a.js')).to.equal(true);
+        expect(watcher.match('src/a.txt')).to.equal(false);
+    });
+
+    it('should watch each base of a brace pattern', () => {
+        watcher = watch('{src,lib}/**/*.js', { cwd: dir, debounce: DEBOUNCE });
+        expect(watcher.watchers).to.have.length(2);
+        expect(watcher.match('src/deep/b.js')).to.equal(true);
+        expect(watcher.match('lib/c.js')).to.equal(true);
+        expect(watcher.match('tests/d.js')).to.equal(false);
+    });
+
+    it('should exclude negated patterns', () => {
+        watcher = watch(['src/**', '!src/deep/**'], { cwd: dir, debounce: DEBOUNCE });
+        expect(watcher.watchers).to.have.length(1);
+        expect(watcher.match('src/a.js')).to.equal(true);
+        expect(watcher.match('src/deep/b.js')).to.equal(false);
+        expect(watcher.ignored('src/deep')).to.equal(true);
+    });
+
+    it('should ignore paths below an ignored directory', () => {
+        watcher = watch('**', { cwd: dir, ignore: 'tests', debounce: DEBOUNCE });
+        expect(watcher.ignored('tests')).to.equal(true);
+        expect(watcher.ignored('tests/d.js')).to.equal(true);
+        expect(watcher.ignored('node_modules/pkg/index.js')).to.equal(true);
+        expect(watcher.ignored('src/tests.js')).to.equal(false);
+        expect(watcher.match('tests/d.js')).to.equal(false);
+    });
+
+    it('should match multiple extensions', () => {
+        watcher = watch('**', { cwd: dir, exts: ['js', 'json'], debounce: DEBOUNCE });
+        expect(watcher.match('src/a.js')).to.equal(true);
+        expect(watcher.match('package.json')).to.equal(true);
+        expect(watcher.match('.eslintrc.js')).to.equal(true);
+        expect(watcher.match('src/a.txt')).to.equal(false);
+        expect(watcher.match('src/a.jsx')).to.equal(false);
+    });
+
+    it('should ignore case with nocase', () => {
+        watcher = watch('src/**', { cwd: dir, exts: 'js', nocase: true, debounce: DEBOUNCE });
+        expect(watcher.match('SRC/A.JS')).to.equal(true);
+    });
+
+    it('should use custom include and exclude functions', () => {
+        watcher = watch('**', {
+            cwd: dir,
+            include: path => path.endsWith('.js'),
+            exclude: path => path.startsWith('lib'),
+            debounce: DEBOUNCE
+        });
+        expect(watcher.match('src/a.js')).to.equal(true);
+        expect(watcher.match('src/a.txt')).to.equal(false);
+        expect(watcher.match('lib/c.js')).to.equal(false);
+        expect(watcher.match('node_modules/x.js')).to.equal(true);
+    });
+
     it('should emit a single path string when debounce is disabled', async () => {
         watcher = watch('src/**', { cwd: dir, debounce: 0 });
         await ready();

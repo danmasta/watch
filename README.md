@@ -8,7 +8,7 @@ Simple file watching and process reload supervisor utility
 * Watch directories and files
 * Process supervisor for auto reloading
 * Support for multiple exec types (`fork`, `spawn`, `exec`)
-* 1 external dependency
+* 0 external dependencies
 
 ## About
 Utility library for watching files and reloading processes on change. These utilites are modern, lighter-weight alternatives to packages like `chokidar` and `nodemon`. You can use them in your tools, build pipelines, or anywhere else you want to watch files and/or reload processes on change.
@@ -41,17 +41,15 @@ watch(paths?, opts?, fn?);
 #### Options
 Name | Type | Description
 -----|----- | -----------
-`src` | *`string\|string[]`* | Source paths to watch, supports globs. Plain directories are expanded to `dir/**` when matching. Default is `process.cwd`
-`ignore` | *`string\|string[]`* | Source paths to ignore, supports globs. Extends the default ignore list. On linux, ignored directories are also skipped during the recursive walk, so large trees like `node_modules` don't open a watcher per file. Default is `undefined`
-`defaultIgnore` | *`boolean`* | Ignore `**/.git/**` and `**/node_modules/**` in addition to `ignore` patterns. Set to `false` to disable. Default is `true`
+`src` | *`string\|string[]`* | Source paths to watch, supports globs. Plain directories are expanded to `dir/**` when matching. Patterns with a leading `!` are excluded. Default is `process.cwd`
+`ignore` | *`string\|string[]`* | Source paths to ignore, supports globs. Paths below a match are also ignored. Extends the default ignore list. On linux, ignored directories are also skipped during the recursive walk, so large trees like `node_modules` don't open a watcher per file. Default is `undefined`
+`defaultIgnore` | *`boolean`* | Ignore `**/.git` and `**/node_modules` in addition to `ignore` patterns. Set to `false` to disable. Default is `true`
 `exts` | *`string\|string[]`* | Extensions to include for watching. Default is `undefined`
 `include` | *`function`* | Custom matcher function used to verify watched files. Default is `undefined`
 `exclude` | *`function`* | Custom matcher function used to verify ignored files. Replaces `ignore` and the default ignore list. Also called with directory paths while walking on linux. Default is `undefined`
 `cwd` | *`string`* | Base path to resolve relative paths from. Default is `process.cwd`
-`bash` | *`boolean`* | Enable following bash matching rules more strictly (disallow backslashes as escape characters, and treat single stars as globstars `**`). Default is `false`
 `dot` | *`boolean`* | Whether or not to include dot files when matching. Default is `true`
-`posix` | *`boolean`* | Support posix character classes (brackets) when matching. Default is `false`
-`regex` | *`boolean`* | Support regular expression rules for `+`, and stars `*` that follow parenthesis or brackets when matching. Default is `false`
+`nocase` | *`boolean`* | Ignore case when matching. Default is `false`
 `recursive` | *`boolean`* | Enable recursive watching for directories. Default is `true`
 `persistent` | *`boolean`* | Keep process open while watcher is active. Default is `true`
 `debounce` | *`number`* | Time in milliseconds to debounce events. If debounce is disabled, change events will be triggered for each underlying fs event and the paths callback argument will be a single path `string`. If enabled, the paths argument will be an `array` of changed paths during the time period. Paths are relative to `cwd`. Default is `256`
@@ -59,10 +57,8 @@ Name | Type | Description
 #### Methods
 Name | Description
 -----|------------
-`isIncluded(str)` | Check if a path is explicitly included in watching. Returns `boolean`
-`isExcluded(str)` | Check if a path is explicitly excluded from watching. Returns `boolean`
-`isExt(str)` | Check if a path's extension is explicitly included in watching. Returns `boolean`
-`isWatched(str)` | Check if a path is included in watching. Verifies against `isIncluded`, `isExcluded`, and `isExt`. Returns `boolean`
+`match(path)` | Check if a path is watched. Verifies against `src`, `ignore`, and `exts`. Returns `boolean`
+`ignored(path)` | Check if a path is ignored, or is below an ignored path. Returns `boolean`
 `close()` | Abort internal watchers and stop watching
 
 #### Events
@@ -87,7 +83,7 @@ Name | Type | Description
 `args` | *`string[]`* | Arguments to pass to spawned process. Default is `undefined`
 `src` | *`string\|string[]`* | Source paths to watch, supports globs. Default is `**`
 `ignore` | *`string\|string[]`* | Source paths to ignore, supports globs. Extends the default ignore list. Default is `undefined`
-`defaultIgnore` | *`boolean`* | Ignore `**/.git/**` and `**/node_modules/**` in addition to `ignore` patterns. Set to `false` to disable. Default is `true`
+`defaultIgnore` | *`boolean`* | Ignore `**/.git` and `**/node_modules` in addition to `ignore` patterns. Set to `false` to disable. Default is `true`
 `exts` | *`string\|string[]`* | Extensions to include for watching. Default is `undefined`
 `cwd` | *`string`* | Working directory for spawned process. Also used to resolve relative paths for watching. Default is `process.cwd`
 `uid` | *`number`* | User id for spawned process. Default is `undefined`
