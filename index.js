@@ -9,10 +9,4 @@ export {
     watchmon
 };
 
-export default {
-    watch,
-    Watcher,
-    watcher,
-    Watchmon,
-    watchmon
-};
+export default watcher;
