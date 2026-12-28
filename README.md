@@ -41,8 +41,8 @@ watch(paths?, opts?, fn?);
 #### Options
 Name | Type | Description
 -----|----- | -----------
-`src` | *`string\|string[]`* | Source paths to watch, supports globs. Plain directories are expanded to `dir/**` when matching. Patterns with a leading `!` are excluded. Default is `process.cwd`
-`ignore` | *`string\|string[]`* | Source paths to ignore, supports globs. Paths below a match are also ignored. Extends the default ignore list. On linux, ignored directories are also skipped during the recursive walk, so large trees like `node_modules` don't open a watcher per file. Default is `undefined`
+`src` | *`string\|string[]`* | Source paths to watch, supports globs. Plain directories are expanded to `dir/**` when matching. Patterns with a leading `!` are excluded. If the base directory of a glob doesn't exist, the nearest existing parent is watched. Default is `process.cwd`
+`ignore` | *`string\|string[]`* | Source paths to ignore, supports globs. Paths below a match are also ignored. Extends the default ignore list. On linux, ignored directories and directories that can't match `src` are also skipped during the recursive walk, so large trees like `node_modules` don't open a watcher per file. Default is `undefined`
 `defaultIgnore` | *`boolean`* | Ignore `**/.git` and `**/node_modules` in addition to `ignore` patterns. Set to `false` to disable. Default is `true`
 `exts` | *`string\|string[]`* | Extensions to include for watching. Default is `undefined`
 `include` | *`function`* | Custom matcher function used to verify watched files. Default is `undefined`
@@ -59,6 +59,7 @@ Name | Description
 -----|------------
 `match(path)` | Check if a path is watched. Verifies against `src`, `ignore`, and `exts`. Returns `boolean`
 `ignored(path)` | Check if a path is ignored, or is below an ignored path. Returns `boolean`
+`prune(path)` | Check if a path can be skipped while walking. True for ignored paths, and paths that can't match or contain a match. Returns `boolean`
 `close()` | Abort internal watchers and stop watching
 
 #### Events

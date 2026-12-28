@@ -168,6 +168,38 @@ describe('Watcher', () => {
         expect(watcher.match('node_modules/x.js')).to.equal(true);
     });
 
+    it('should watch the nearest parent when a glob base is missing', async () => {
+        watcher = watch('{src,build}/**/*.js', { cwd: dir, debounce: DEBOUNCE });
+        expect(watcher.watchers).to.have.length(1);
+        expect(watcher.watched[0].base).to.equal(dir);
+        await ready();
+        mkdirSync(join(dir, 'build'));
+        await ready();
+        writeFileSync(join(dir, 'build/e.js'), 'x');
+        let [paths] = await change(watcher);
+        expect(paths).to.deep.equal(['build/e.js']);
+    });
+
+    it('should throw when a plain path is missing', () => {
+        expect(() => watch('missing', { cwd: dir })).to.throw();
+    });
+
+    it('should prune paths that can not match', () => {
+        watcher = watch(['src/**/*.js', 'lib/*.js'], { cwd: dir, debounce: DEBOUNCE });
+        expect(watcher.prune('src')).to.equal(false);
+        expect(watcher.prune('src/deep')).to.equal(false);
+        expect(watcher.prune('lib/c.js')).to.equal(false);
+        expect(watcher.prune('lib/sub')).to.equal(true);
+        expect(watcher.prune('tests')).to.equal(true);
+        expect(watcher.prune('src/node_modules')).to.equal(true);
+    });
+
+    it('should only prune ignored paths with a custom include function', () => {
+        watcher = watch('src/**', { cwd: dir, include: () => true, debounce: DEBOUNCE });
+        expect(watcher.prune('tests')).to.equal(false);
+        expect(watcher.prune('node_modules')).to.equal(true);
+    });
+
     it('should emit a single path string when debounce is disabled', async () => {
         watcher = watch('src/**', { cwd: dir, debounce: 0 });
         await ready();
@@ -260,6 +292,27 @@ describe('Watcher', () => {
         expect(seen).to.include('node_modules');
         expect(seen).to.not.include('node_modules/pkg');
         expect(seen).to.not.include('node_modules/pkg/index.js');
+    });
+
+    it('should not walk directories that can not match', async function () {
+        if (process.platform !== 'linux') {
+            this.skip();
+        }
+        let seen = [];
+        mkdirSync(join(dir, 'tests/deep'));
+        // Note: The first walk runs in the constructor, exclude is used to record visited paths
+        watcher = watch('{src,build}/**/*.js', {
+            cwd: dir,
+            exclude: path => {
+                seen.push(path);
+                return false;
+            },
+            debounce: DEBOUNCE
+        });
+        await ready();
+        expect(seen).to.include.members(['src', 'src/deep', 'tests', 'lib']);
+        expect(seen).to.not.include('tests/deep');
+        expect(seen).to.not.include('lib/c.js');
     });
 
 });
